@@ -6,12 +6,16 @@ module HexGrid
     diagonals,
     centerTile,
     isInGrid,
-    test,
-    printTest,
+    waterTile,
+    mineTile,
+    diagonalTilesFromCenter,
+    printDiagonalTilesFromCenter,
+    diagonalTilesFrom,
+    tilesToJson,
   )
-where
+ where
 
-import Data.List (nub)
+import Data.List (intercalate, nub)
 import Data.Set (Set)
 import qualified Data.Set as Set
 
@@ -33,6 +37,8 @@ initialWaterCoords = AxialCoord {q = 1, r = 0}
 initialMineCoords = AxialCoord {q = -1, r = 0}
 
 centerTile = Tile initialGreenhouseCoords
+waterTile = Tile initialWaterCoords
+mineTile = Tile initialMineCoords
 
 diagonalVectors :: [Vector]
 diagonalVectors =
@@ -82,13 +88,16 @@ allDiagonals gridRadius visitedTiles currentlyVisitingTiles =
         else
           allDiagonals gridRadius nextVisitedTiles nextTilesToVisit
 
-test :: Int -> [Tile]
-test size = Set.toList $ allDiagonals size Set.empty (Set.fromList [centerTile])
+diagonalTilesFrom :: Int -> Tile -> [Tile]
+diagonalTilesFrom size start = Set.toList $ allDiagonals size Set.empty (Set.singleton start)
+
+diagonalTilesFromCenter :: Int -> [Tile]
+diagonalTilesFromCenter size = diagonalTilesFrom size centerTile
 
 -- Print count and coordinates (8 per line) for a given grid size
-printTest :: Int -> IO ()
-printTest size = do
-  let tiles = test size
+printDiagonalTilesFromCenter :: Int -> IO ()
+printDiagonalTilesFromCenter size = do
+  let tiles = diagonalTilesFromCenter size
       chunksOf n xs =
         case splitAt n xs of
           ([], _) -> []
@@ -96,3 +105,8 @@ printTest size = do
   putStrLn (show (length tiles))
   putStrLn ""
   mapM_ (putStrLn . unwords . fmap show) (chunksOf 8 tiles)
+
+tilesToJson :: [Tile] -> String
+tilesToJson tiles =
+  let toPair (Tile (AxialCoord qVal rVal)) = "[" ++ show qVal ++ "," ++ show rVal ++ "]"
+   in "[" ++ intercalate "," (map toPair tiles) ++ "]"
