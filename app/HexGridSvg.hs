@@ -1,5 +1,6 @@
 module HexGridSvg
   ( renderSvg,
+    renderEngraving,
   )
 where
 
@@ -92,6 +93,21 @@ renderSvg rotationDeg useIcons tiles =
             "<polygon points=\"10,18 14,14 18,18 14,20\" fill=\"#b8b8b8\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
             "<polygon points=\"16,18 20,12 24,18 20,20\" fill=\"#c6c6c6\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
             "<polygon points=\"20,18 24,14 26,18 22,20\" fill=\"#a0a0a0\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
+            "</g>",
+            "<g id=\"engraveLeaf\">",
+            "<path d=\"M8 20 C8 14 16 10 20 6 C22 12 24 18 18 22 C14 24 10 22 8 20 Z\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.5\" />",
+            "<path d=\"M12 18 L18 10\" stroke=\"#222\" stroke-width=\"1.2\" />",
+            "</g>",
+            "<g id=\"engraveWave\">",
+            "<path d=\"M6 18 C9 20 12 20 15 18 C18 16 21 16 24 18\" stroke=\"#222\" stroke-width=\"1.4\" fill=\"none\" stroke-linecap=\"round\" />",
+            "<path d=\"M8 22 C11 24 14 24 17 22 C20 20 23 20 26 22\" stroke=\"#222\" stroke-width=\"1.2\" fill=\"none\" stroke-linecap=\"round\" />",
+            "</g>",
+            "<g id=\"engraveCart\">",
+            "<rect x=\"6\" y=\"18\" width=\"20\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.5\" />",
+            "<circle cx=\"12\" cy=\"28\" r=\"2.5\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.3\" />",
+            "<circle cx=\"22\" cy=\"28\" r=\"2.5\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.3\" />",
+            "<polygon points=\"10,18 14,14 18,18 14,19.5\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.2\" />",
+            "<polygon points=\"16,18 20,13 24,18 20,19.5\" fill=\"none\" stroke=\"#222\" stroke-width=\"1.2\" />",
             "</g>",
             "</defs>"
           ]
@@ -204,6 +220,140 @@ renderSvg rotationDeg useIcons tiles =
           styleBlock,
           defsBlock,
           "<rect width=\"100%\" height=\"100%\" fill=\"#f8f8f8\"/>",
+          "<g transform=\"translate(",
+          printf "%.2f" shiftX,
+          " ",
+          printf "%.2f" shiftY,
+          ")\">",
+          body,
+          "</g>",
+          "</svg>"
+        ]
+
+renderEngraving :: Double -> [(Char, Tile)] -> String
+renderEngraving rotationDeg tiles =
+  let hexSize = 24 :: Double
+      styleBlock =
+        concat
+          [ "<style>",
+            ".tile .hex{stroke:#000;stroke-width:1;fill:none;}",
+            ".tile .label{font-family:monospace;font-size:8px;fill:#000;text-anchor:middle;}",
+            "</style>"
+          ]
+      defsBlock =
+        concat
+          [ "<defs>",
+            "<g id=\"engLeaf\">",
+            "<path d=\"M8 20 C8 14 16 10 20 6 C22 12 24 18 18 22 C14 24 10 22 8 20 Z\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.4\" />",
+            "<path d=\"M12 18 L18 10\" stroke=\"#000\" stroke-width=\"1.1\" />",
+            "</g>",
+            "<g id=\"engWave\">",
+            "<path d=\"M6 18 C9 20 12 20 15 18 C18 16 21 16 24 18\" stroke=\"#000\" stroke-width=\"1.2\" fill=\"none\" stroke-linecap=\"round\" />",
+            "<path d=\"M8 22 C11 24 14 24 17 22 C20 20 23 20 26 22\" stroke=\"#000\" stroke-width=\"1.0\" fill=\"none\" stroke-linecap=\"round\" />",
+            "</g>",
+            "<g id=\"engCart\">",
+            "<rect x=\"6\" y=\"18\" width=\"20\" height=\"8\" rx=\"2\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.3\" />",
+            "<circle cx=\"12\" cy=\"28\" r=\"2.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.1\" />",
+            "<circle cx=\"22\" cy=\"28\" r=\"2.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.1\" />",
+            "<polygon points=\"10,18 14,14 18,18 14,19.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.0\" />",
+            "<polygon points=\"16,18 20,13 24,18 20,19.5\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.0\" />",
+            "</g>",
+            "</defs>"
+          ]
+      insertTile acc (label, t) =
+        let key = coordOf t
+         in Map.insert key label acc
+      labelMap = foldl insertTile Map.empty tiles
+      positioned =
+        [ let center = axialToPixel hexSize coord
+           in (coord, label, center)
+          | (coord, label) <- Map.toList labelMap
+        ]
+      pad = 24
+      rotatedHexPoints =
+        concat
+          [ map (rotateDeg rotationDeg) (polygonPoints hexSize center)
+            | (_, _, center) <- positioned
+          ]
+      xs = [x | (x, _) <- rotatedHexPoints]
+      ys = [y | (_, y) <- rotatedHexPoints]
+      minX = minimum xs
+      maxX = maximum xs
+      minY = minimum ys
+      maxY = maximum ys
+      width = (maxX - minX) + 2 * fromIntegral pad
+      height = (maxY - minY) + 2 * fromIntegral pad
+      shiftX = fromIntegral pad - minX
+      shiftY = fromIntegral pad - minY
+      iconHref 'G' = Just "#engLeaf"
+      iconHref 'W' = Just "#engWave"
+      iconHref 'M' = Just "#engCart"
+      iconHref 'C' = Nothing
+      iconHref _ = Nothing
+      iconSize = 18 :: Double
+      renderHex (coord, label, pos) =
+        let (qVal, rVal) = coord
+            rotatedCenter = rotateDeg rotationDeg pos
+            (x, y) = rotatedCenter
+            ptsRaw = map (rotateDeg rotationDeg) (polygonPoints hexSize pos)
+            pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- ptsRaw]
+         in concat
+              [ "<g class=\"tile\" id=\"tile-",
+                show qVal,
+                "-",
+                show rVal,
+                "\" data-q=\"",
+                show qVal,
+                "\" data-r=\"",
+                show rVal,
+                "\" data-type=\"",
+                [label],
+                "\">",
+                "<polygon class=\"hex\" points=\"",
+                pts,
+                "\" />",
+                maybe ""
+                  ( \href ->
+                      concat
+                        [ "<use class=\"icon\" href=\"",
+                          href,
+                          "\" xlink:href=\"",
+                          href,
+                          "\" transform=\"translate(",
+                          printf "%.2f" (x - iconSize / 2),
+                          " ",
+                          printf "%.2f" (y - iconSize / 2),
+                          ") scale(",
+                          printf "%.2f" (iconSize / 32),
+                          ")\" />"
+                        ]
+                  )
+                  (iconHref label),
+                "<text x=\"",
+                printf "%.2f" x,
+                "\" y=\"",
+                printf "%.2f" (y + 14),
+                "\" class=\"label\">",
+                show qVal,
+                ",",
+                show rVal,
+                "</text>",
+                "</g>"
+              ]
+      body = concatMap renderHex positioned
+   in concat
+        [ "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 ",
+          printf "%.2f" width,
+          " ",
+          printf "%.2f" height,
+          "\" width=\"",
+          printf "%.0f" width,
+          "\" height=\"",
+          printf "%.0f" height,
+          "\">",
+          styleBlock,
+          defsBlock,
+          "<rect width=\"100%\" height=\"100%\" fill=\"white\"/>",
           "<g transform=\"translate(",
           printf "%.2f" shiftX,
           " ",
