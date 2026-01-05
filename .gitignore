@@ -2,3 +2,6 @@
 diagonals.json
 diagonals.svg
 dist-newstyle/
+.DS_Store
+generated_grids
+preview.svg

@@ -7,10 +7,6 @@ import HexGrid (AxialCoord (..), Tile (..))
 import qualified Data.Map.Strict as Map
 import Text.Printf (printf)
 
--- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
-gridRotationDeg :: Double
-gridRotationDeg = 30
-
 type Coord = (Int, Int)
 
 coordOf :: Tile -> Coord
@@ -41,8 +37,8 @@ polygonPoints size (cx, cy) =
          in (px, py)
    in map point angles
 
-renderSvg :: Bool -> [(Char, Tile)] -> String
-renderSvg useIcons tiles =
+renderSvg :: Double -> Bool -> [(Char, Tile)] -> String
+renderSvg rotationDeg useIcons tiles =
   let hexSize = 24 :: Double
       styleBlock =
         concat
@@ -60,6 +56,26 @@ renderSvg useIcons tiles =
             ".use-icons .coords{display:none;}",
             "</style>"
           ]
+      defsBlock =
+        concat
+          [ "<defs>",
+            "<g id=\"iconG\">",
+            "<rect x=\"6\" y=\"18\" width=\"20\" height=\"16\" rx=\"3\" fill=\"#6dbf5a\" stroke=\"#2f5d2f\" stroke-width=\"2\" />",
+            "<path d=\"M6 18 L16 10 L26 18 Z\" fill=\"#8bd77c\" stroke=\"#2f5d2f\" stroke-width=\"2\" />",
+            "<path d=\"M12 18 C12 14 22 12 24 6 C26 12 30 18 24 22 C20 24 16 22 12 18 Z\" fill=\"#6dbf5a\" stroke=\"#2f5d2f\" stroke-width=\"1.5\" />",
+            "</g>",
+            "<g id=\"iconW\">",
+            "<path d=\"M16 4 C22 12 26 18 26 22 C26 28 21 32 16 32 C11 32 6 28 6 22 C6 18 10 12 16 4 Z\" fill=\"#5ab1d1\" stroke=\"#2c5c73\" stroke-width=\"2\" />",
+            "<path d=\"M8 24 C11 26 14 26 16 24 C18 22 21 22 24 24\" stroke=\"#2c5c73\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\" />",
+            "</g>",
+            "<g id=\"iconM\">",
+            "<path d=\"M6 26 L4 16 L12 6 L22 4 L30 14 L28 24 L18 28 Z\" fill=\"#b0b0b0\" stroke=\"#4a4a4a\" stroke-width=\"2\" />",
+            "<line x1=\"10\" y1=\"28\" x2=\"26\" y2=\"6\" stroke=\"#2f2f2f\" stroke-width=\"3\" stroke-linecap=\"round\" />",
+            "<line x1=\"20\" y1=\"12\" x2=\"30\" y2=\"8\" stroke=\"#2f2f2f\" stroke-width=\"4\" stroke-linecap=\"round\" />",
+            "<line x1=\"16\" y1=\"18\" x2=\"24\" y2=\"6\" stroke=\"#2f2f2f\" stroke-width=\"4\" stroke-linecap=\"round\" />",
+            "</g>",
+            "</defs>"
+          ]
       insertTile acc (label, t) =
         let key = coordOf t
          in Map.insert key label acc
@@ -73,7 +89,7 @@ renderSvg useIcons tiles =
       -- Compute bounds from rotated polygon vertices to fit the viewBox
       rotatedHexPoints =
         concat
-          [ map (rotateDeg gridRotationDeg) (polygonPoints hexSize center)
+          [ map (rotateDeg rotationDeg) (polygonPoints hexSize center)
             | (_, _, center) <- positioned
           ]
       xs = [x | (x, _) <- rotatedHexPoints]
@@ -86,16 +102,16 @@ renderSvg useIcons tiles =
       height = (maxY - minY) + 2 * fromIntegral pad
       shiftX = fromIntegral pad - minX
       shiftY = fromIntegral pad - minY
-      iconHref 'G' = Just "assets/icon-greenhouse.svg"
-      iconHref 'W' = Just "assets/icon-water.svg"
-      iconHref 'M' = Just "assets/icon-mine.svg"
+      iconHref 'G' = Just "#iconG"
+      iconHref 'W' = Just "#iconW"
+      iconHref 'M' = Just "#iconM"
       iconHref _ = Nothing
       iconSize = 26 :: Double
       renderHex (coord, label, pos) =
         let (qVal, rVal) = coord
-            rotatedCenter = rotateDeg gridRotationDeg pos
+            rotatedCenter = rotateDeg rotationDeg pos
             (x, y) = rotatedCenter
-            ptsRaw = map (rotateDeg gridRotationDeg) (polygonPoints hexSize pos)
+            ptsRaw = map (rotateDeg rotationDeg) (polygonPoints hexSize pos)
             pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- ptsRaw]
             fill = case label of
               'G' -> "#6dbf5a"
@@ -123,17 +139,17 @@ renderSvg useIcons tiles =
                 maybe ""
                   ( \href ->
                       concat
-                        [ "<image class=\"icon\" href=\"",
+                        [ "<use class=\"icon\" href=\"",
                           href,
-                          "\" x=\"",
+                          "\" xlink:href=\"",
+                          href,
+                          "\" transform=\"translate(",
                           printf "%.2f" (x - iconSize / 2),
-                          "\" y=\"",
+                          " ",
                           printf "%.2f" (y - iconSize / 2),
-                          "\" width=\"",
-                          printf "%.0f" iconSize,
-                          "\" height=\"",
-                          printf "%.0f" iconSize,
-                          "\" />"
+                          ") scale(",
+                          printf "%.2f" (iconSize / 32),
+                          ")\" />"
                         ]
                   )
                   (if useIcons then iconHref label else Nothing),
@@ -157,7 +173,7 @@ renderSvg useIcons tiles =
               ]
       body = concatMap renderHex positioned
    in concat
-        [ "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ",
+        [ "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 ",
           printf "%.2f" width,
           " ",
           printf "%.2f" height,
@@ -167,6 +183,7 @@ renderSvg useIcons tiles =
           printf "%.0f" height,
           "\">",
           styleBlock,
+          defsBlock,
           "<rect width=\"100%\" height=\"100%\" fill=\"#f8f8f8\"/>",
           "<g transform=\"translate(",
           printf "%.2f" shiftX,

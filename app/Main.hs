@@ -10,10 +10,13 @@ import HexGrid
     waterTile,
   )
 import HexGridSvg (renderSvg)
+import System.Directory (createDirectoryIfMissing)
 
 main :: IO ()
 main = do
-  let gridSize = 8
+  let gridSize = 4
+      rotationDeg = 0
+      useIcons = True
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
@@ -26,7 +29,6 @@ main = do
             (0, -gridSize),
             (gridSize, -gridSize)
           ]
-      useIcons = False
       jsonPayload =
         "{"
           ++ "\"greenhouse\":"
@@ -37,12 +39,17 @@ main = do
           ++ tilesToJson mineTiles
           ++ "}"
       svgPayload =
-        renderSvg useIcons
+        renderSvg rotationDeg useIcons
           (concat
              [ map (\t -> ('G', t)) greenhouseTiles,
                map (\t -> ('W', t)) waterTiles,
                map (\t -> ('M', t)) mineTiles,
                map (\t -> ('C', t)) cornerTiles
              ])
+      svgBaseName = "GoOnGrid_" ++ show gridSize ++ "_" ++ (if useIcons then "icons" else "plain") ++ ".svg"
+      svgFileName = "generated_grids/" ++ svgBaseName
+      previewFileName = "preview.svg"
+  createDirectoryIfMissing True "generated_grids"
   writeFile "diagonals.json" jsonPayload
-  writeFile "diagonals.svg" svgPayload
+  writeFile svgFileName svgPayload
+  writeFile previewFileName svgPayload
