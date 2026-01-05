@@ -37,8 +37,8 @@ polygonPoints size (cx, cy) =
          in (px, py)
    in map point angles
 
-renderSvg :: Double -> Bool -> [(Char, Tile)] -> String
-renderSvg rotationDeg useIcons tiles =
+renderSvg :: Double -> Bool -> Bool -> [(Char, Tile)] -> String
+renderSvg rotationDeg useIcons previewMineAlts tiles =
   let hexSize = 24 :: Double
       styleBlock =
         concat
@@ -74,6 +74,25 @@ renderSvg rotationDeg useIcons tiles =
             "<line x1=\"20\" y1=\"12\" x2=\"30\" y2=\"8\" stroke=\"#2f2f2f\" stroke-width=\"4\" stroke-linecap=\"round\" />",
             "<line x1=\"16\" y1=\"18\" x2=\"24\" y2=\"6\" stroke=\"#2f2f2f\" stroke-width=\"4\" stroke-linecap=\"round\" />",
             "</g>",
+            "<g id=\"iconMAlt1\">",
+            "<rect x=\"6\" y=\"8\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#c9c9c9\" stroke=\"#444\" stroke-width=\"2\" />",
+            "<rect x=\"10\" y=\"18\" width=\"6\" height=\"12\" fill=\"#8c8c8c\" />",
+            "<rect x=\"20\" y=\"14\" width=\"6\" height=\"16\" fill=\"#a0a0a0\" />",
+            "<rect x=\"16\" y=\"12\" width=\"6\" height=\"12\" fill=\"#7a7a7a\" />",
+            "</g>",
+            "<g id=\"iconMAlt2\">",
+            "<polygon points=\"18,6 28,16 24,30 12,30 8,16\" fill=\"#b8b8b8\" stroke=\"#3c3c3c\" stroke-width=\"2\" />",
+            "<path d=\"M10 22 L22 10\" stroke=\"#2f2f2f\" stroke-width=\"3\" stroke-linecap=\"round\" />",
+            "<path d=\"M14 26 L24 14\" stroke=\"#2f2f2f\" stroke-width=\"3\" stroke-linecap=\"round\" />",
+            "</g>",
+            "<g id=\"iconMAlt3\">",
+            "<rect x=\"6\" y=\"18\" width=\"20\" height=\"10\" rx=\"2\" fill=\"#9c9c9c\" stroke=\"#3c3c3c\" stroke-width=\"2\" />",
+            "<circle cx=\"12\" cy=\"30\" r=\"3\" fill=\"#777\" stroke=\"#2f2f2f\" stroke-width=\"2\" />",
+            "<circle cx=\"22\" cy=\"30\" r=\"3\" fill=\"#777\" stroke=\"#2f2f2f\" stroke-width=\"2\" />",
+            "<polygon points=\"10,18 14,14 18,18 14,20\" fill=\"#b8b8b8\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
+            "<polygon points=\"16,18 20,12 24,18 20,20\" fill=\"#c6c6c6\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
+            "<polygon points=\"20,18 24,14 26,18 22,20\" fill=\"#a0a0a0\" stroke=\"#4a4a4a\" stroke-width=\"1.5\" />",
+            "</g>",
             "</defs>"
           ]
       insertTile acc (label, t) =
@@ -102,9 +121,15 @@ renderSvg rotationDeg useIcons tiles =
       height = (maxY - minY) + 2 * fromIntegral pad
       shiftX = fromIntegral pad - minX
       shiftY = fromIntegral pad - minY
-      iconHref 'G' = Just "#iconG"
-      iconHref 'W' = Just "#iconW"
-      iconHref 'M' = Just "#iconM"
+      iconHref 'G'
+        | previewMineAlts = Just "#iconMAlt1"
+        | otherwise = Just "#iconG"
+      iconHref 'W'
+        | previewMineAlts = Just "#iconMAlt2"
+        | otherwise = Just "#iconW"
+      iconHref 'M'
+        | previewMineAlts = Just "#iconMAlt3"
+        | otherwise = Just "#iconMAlt3"
       iconHref _ = Nothing
       iconSize = 26 :: Double
       renderHex (coord, label, pos) =
