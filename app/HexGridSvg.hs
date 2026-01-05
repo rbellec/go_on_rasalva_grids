@@ -7,6 +7,10 @@ import HexGrid (AxialCoord (..), Tile (..))
 import qualified Data.Map.Strict as Map
 import Text.Printf (printf)
 
+-- Adjust this to rotate the hex shapes (degrees). Text stays upright.
+hexRotationDeg :: Double
+hexRotationDeg = 0
+
 type Coord = (Int, Int)
 
 coordOf :: Tile -> Coord
@@ -24,7 +28,7 @@ polygonPoints :: Double -> (Double, Double) -> String
 polygonPoints size (cx, cy) =
   let angles = [0 .. 5] :: [Int]
       point ang =
-        let rad = (fromIntegral ang * 60 - 30) * pi / 180
+        let rad = (fromIntegral ang * 60 - 30 + hexRotationDeg) * pi / 180
             px = cx + size * cos rad
             py = cy + size * sin rad
          in printf "%.2f,%.2f" px py
@@ -57,7 +61,8 @@ renderSvg tiles =
             fill = case label of
               'G' -> "#6dbf5a"
               'W' -> "#5ab1d1"
-              'M' -> "#d96c6c"
+              'M' -> "#b0b0b0"
+              'C' -> "#a37adf"
               _ -> "#cccccc"
          in concat
               [ "<g>",

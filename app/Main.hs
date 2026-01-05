@@ -1,7 +1,9 @@
 module Main where
 
 import HexGrid
-  ( centerTile,
+  ( AxialCoord (..),
+    Tile (..),
+    centerTile,
     diagonalTilesFrom,
     mineTile,
     tilesToJson,
@@ -15,6 +17,15 @@ main = do
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
+      cornerTiles =
+        map (uncurry (\q r -> Tile (AxialCoord q r)))
+          [ (gridSize, 0),
+            (0, gridSize),
+            (-gridSize, gridSize),
+            (-gridSize, 0),
+            (0, -gridSize),
+            (gridSize, -gridSize)
+          ]
       jsonPayload =
         "{"
           ++ "\"greenhouse\":"
@@ -29,7 +40,8 @@ main = do
           (concat
              [ map (\t -> ('G', t)) greenhouseTiles,
                map (\t -> ('W', t)) waterTiles,
-               map (\t -> ('M', t)) mineTiles
+               map (\t -> ('M', t)) mineTiles,
+               map (\t -> ('C', t)) cornerTiles
              ])
   writeFile "diagonals.json" jsonPayload
   writeFile "diagonals.svg" svgPayload

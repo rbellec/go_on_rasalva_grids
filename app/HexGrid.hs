@@ -77,16 +77,14 @@ isInGrid radius (Tile coords) =
 
 -- return all diagonals within grid for all tiles passed in parameters
 allDiagonals :: Int -> Set Tile -> Set Tile -> Set Tile
-allDiagonals gridRadius visitedTiles currentlyVisitingTiles =
-  let filterInGrid = filter (isInGrid gridRadius)
-      nextDiagonalTiles = Set.fromList $ filterInGrid $ diagonals $ Set.toList currentlyVisitingTiles
-      nextTilesToVisit = Set.difference nextDiagonalTiles visitedTiles
-      nextVisitedTiles = Set.union visitedTiles nextTilesToVisit
-   in if Set.null nextTilesToVisit
-        then
-          nextVisitedTiles
-        else
-          allDiagonals gridRadius nextVisitedTiles nextTilesToVisit
+allDiagonals radius visited frontier =
+  let inGrid = filter (isInGrid radius)
+      diagonalFrontier = Set.fromList $ inGrid $ diagonals $ Set.toList frontier
+      nextFrontier = Set.difference diagonalFrontier visited
+      visited' = Set.union visited nextFrontier
+   in if Set.null nextFrontier
+        then visited'
+        else allDiagonals radius visited' nextFrontier
 
 diagonalTilesFrom :: Int -> Tile -> [Tile]
 diagonalTilesFrom size start = Set.toList $ allDiagonals size Set.empty (Set.singleton start)
