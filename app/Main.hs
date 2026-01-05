@@ -13,7 +13,7 @@ import HexGridSvg (renderSvg)
 
 main :: IO ()
 main = do
-  let gridSize = 6
+  let gridSize = 8
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
@@ -26,6 +26,7 @@ main = do
             (0, -gridSize),
             (gridSize, -gridSize)
           ]
+      useIcons = False
       jsonPayload =
         "{"
           ++ "\"greenhouse\":"
@@ -36,7 +37,7 @@ main = do
           ++ tilesToJson mineTiles
           ++ "}"
       svgPayload =
-        renderSvg
+        renderSvg useIcons
           (concat
              [ map (\t -> ('G', t)) greenhouseTiles,
                map (\t -> ('W', t)) waterTiles,

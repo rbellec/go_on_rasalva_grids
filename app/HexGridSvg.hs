@@ -9,7 +9,7 @@ import Text.Printf (printf)
 
 -- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
 gridRotationDeg :: Double
-gridRotationDeg = 0
+gridRotationDeg = 30
 
 type Coord = (Int, Int)
 
@@ -41,8 +41,8 @@ polygonPoints size (cx, cy) =
          in (px, py)
    in map point angles
 
-renderSvg :: [(Char, Tile)] -> String
-renderSvg tiles =
+renderSvg :: Bool -> [(Char, Tile)] -> String
+renderSvg useIcons tiles =
   let hexSize = 24 :: Double
       styleBlock =
         concat
@@ -54,6 +54,10 @@ renderSvg tiles =
             ".tile[data-type=\"C\"] .hex{fill:var(--color-c,#a37adf);}",
             ".tile .label{font-family:monospace;font-size:10px;fill:#111;text-anchor:middle;}",
             ".tile .coords{font-family:monospace;font-size:8px;fill:#555;text-anchor:middle;}",
+            ".tile .icon{display:none;}",
+            ".use-icons .icon{display:block;}",
+            ".use-icons .label{display:none;}",
+            ".use-icons .coords{display:none;}",
             "</style>"
           ]
       insertTile acc (label, t) =
@@ -82,6 +86,11 @@ renderSvg tiles =
       height = (maxY - minY) + 2 * fromIntegral pad
       shiftX = fromIntegral pad - minX
       shiftY = fromIntegral pad - minY
+      iconHref 'G' = Just "assets/icon-greenhouse.svg"
+      iconHref 'W' = Just "assets/icon-water.svg"
+      iconHref 'M' = Just "assets/icon-mine.svg"
+      iconHref _ = Nothing
+      iconSize = 26 :: Double
       renderHex (coord, label, pos) =
         let (qVal, rVal) = coord
             rotatedCenter = rotateDeg gridRotationDeg pos
@@ -95,7 +104,9 @@ renderSvg tiles =
               'C' -> "#a37adf"
               _ -> "#cccccc"
          in concat
-              [ "<g class=\"tile\" id=\"tile-",
+              [ "<g class=\"tile",
+                if useIcons then " use-icons" else "",
+                "\" id=\"tile-",
                 show qVal,
                 "-",
                 show rVal,
@@ -109,6 +120,23 @@ renderSvg tiles =
                 "<polygon class=\"hex\" points=\"",
                 pts,
                 "\" />",
+                maybe ""
+                  ( \href ->
+                      concat
+                        [ "<image class=\"icon\" href=\"",
+                          href,
+                          "\" x=\"",
+                          printf "%.2f" (x - iconSize / 2),
+                          "\" y=\"",
+                          printf "%.2f" (y - iconSize / 2),
+                          "\" width=\"",
+                          printf "%.0f" iconSize,
+                          "\" height=\"",
+                          printf "%.0f" iconSize,
+                          "\" />"
+                        ]
+                  )
+                  (if useIcons then iconHref label else Nothing),
                 "<text x=\"",
                 printf "%.2f" x,
                 "\" y=\"",
