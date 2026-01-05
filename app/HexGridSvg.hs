@@ -37,8 +37,8 @@ polygonPoints size (cx, cy) =
          in (px, py)
    in map point angles
 
-renderSvg :: Double -> Bool -> Bool -> [(Char, Tile)] -> String
-renderSvg rotationDeg useIcons previewMineAlts tiles =
+renderSvg :: Double -> Bool -> [(Char, Tile)] -> String
+renderSvg rotationDeg useIcons tiles =
   let hexSize = 24 :: Double
       styleBlock =
         concat
@@ -121,15 +121,9 @@ renderSvg rotationDeg useIcons previewMineAlts tiles =
       height = (maxY - minY) + 2 * fromIntegral pad
       shiftX = fromIntegral pad - minX
       shiftY = fromIntegral pad - minY
-      iconHref 'G'
-        | previewMineAlts = Just "#iconMAlt1"
-        | otherwise = Just "#iconG"
-      iconHref 'W'
-        | previewMineAlts = Just "#iconMAlt2"
-        | otherwise = Just "#iconW"
-      iconHref 'M'
-        | previewMineAlts = Just "#iconMAlt3"
-        | otherwise = Just "#iconMAlt3"
+      iconHref 'G' = Just "#iconG"
+      iconHref 'W' = Just "#iconW"
+      iconHref 'M' = Just "#iconMAlt3"
       iconHref _ = Nothing
       iconSize = 26 :: Double
       renderHex (coord, label, pos) =

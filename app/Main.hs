@@ -17,7 +17,6 @@ main = do
   let gridSize = 4
       rotationDeg = 0
       useIcons = True
-      previewMineAlts = False
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
@@ -41,7 +40,7 @@ main = do
           ++ "}"
 
       svgPayload =
-        renderSvg rotationDeg useIcons previewMineAlts
+        renderSvg rotationDeg useIcons
           (concat
              [ map (\t -> ('G', t)) greenhouseTiles,
                map (\t -> ('W', t)) waterTiles,
