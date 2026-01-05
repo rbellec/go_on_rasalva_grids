@@ -7,9 +7,9 @@ import HexGrid (AxialCoord (..), Tile (..))
 import qualified Data.Map.Strict as Map
 import Text.Printf (printf)
 
--- Adjust this to rotate the hex shapes (degrees). Text stays upright.
-hexRotationDeg :: Double
-hexRotationDeg = 0
+-- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
+gridRotationDeg :: Double
+gridRotationDeg = 30
 
 type Coord = (Int, Int)
 
@@ -24,15 +24,22 @@ axialToPixel size (q, r) =
       y = size * (3 / 2 * r')
    in (x, y)
 
-polygonPoints :: Double -> (Double, Double) -> String
+rotateDeg :: Double -> (Double, Double) -> (Double, Double)
+rotateDeg angleDeg (x, y) =
+  let rad = angleDeg * pi / 180
+      c = cos rad
+      s = sin rad
+   in (x * c - y * s, x * s + y * c)
+
+polygonPoints :: Double -> (Double, Double) -> [(Double, Double)]
 polygonPoints size (cx, cy) =
   let angles = [0 .. 5] :: [Int]
       point ang =
-        let rad = (fromIntegral ang * 60 - 30 + hexRotationDeg) * pi / 180
+        let rad = (fromIntegral ang * 60 - 30) * pi / 180
             px = cx + size * cos rad
             py = cy + size * sin rad
-         in printf "%.2f,%.2f" px py
-   in unwords (map point angles)
+         in rotateDeg gridRotationDeg (px, py)
+   in map point angles
 
 renderSvg :: [(Char, Tile)] -> String
 renderSvg tiles =
@@ -42,12 +49,19 @@ renderSvg tiles =
          in Map.insert key label acc
       labelMap = foldl insertTile Map.empty tiles
       positioned =
-        [ (coord, label, axialToPixel hexSize coord)
+        [ let center = axialToPixel hexSize coord
+           in (coord, label, center)
           | (coord, label) <- Map.toList labelMap
         ]
       pad = 24
-      xs = [x | (_, _, (x, _)) <- positioned]
-      ys = [y | (_, _, (_, y)) <- positioned]
+      -- Compute bounds from rotated polygon vertices to fit the viewBox
+      rotatedHexPoints =
+        concat
+          [ polygonPoints hexSize center
+            | (_, _, center) <- positioned
+          ]
+      xs = [x | (x, _) <- rotatedHexPoints]
+      ys = [y | (_, y) <- rotatedHexPoints]
       minX = minimum xs
       maxX = maximum xs
       minY = minimum ys
@@ -56,8 +70,10 @@ renderSvg tiles =
       height = (maxY - minY) + 2 * fromIntegral pad
       translate (x, y) = (x - minX + fromIntegral pad, y - minY + fromIntegral pad)
       renderHex (coord, label, pos) =
-        let (x, y) = translate pos
-            pts = polygonPoints hexSize (x, y)
+        let rotatedCenter = rotateDeg gridRotationDeg pos
+            (x, y) = translate rotatedCenter
+            ptsRaw = polygonPoints hexSize pos
+            pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- map translate ptsRaw]
             fill = case label of
               'G' -> "#6dbf5a"
               'W' -> "#5ab1d1"
