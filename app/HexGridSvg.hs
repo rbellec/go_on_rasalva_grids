@@ -9,7 +9,7 @@ import Text.Printf (printf)
 
 -- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
 gridRotationDeg :: Double
-gridRotationDeg = 30
+gridRotationDeg = 0
 
 type Coord = (Int, Int)
 

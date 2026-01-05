@@ -13,7 +13,7 @@ import HexGridSvg (renderSvg)
 
 main :: IO ()
 main = do
-  let gridSize = 4
+  let gridSize = 6
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
