@@ -17,6 +17,7 @@ main = do
   let gridSize = 4
       rotationDeg = 0
       useIcons = True
+      usePatterns = True
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
@@ -48,7 +49,7 @@ main = do
                map (\t -> ('C', t)) cornerTiles
              ])
       engravingPayload =
-        renderEngraving rotationDeg
+        renderEngraving rotationDeg usePatterns
           (concat
              [ map (\t -> ('G', t)) greenhouseTiles,
                map (\t -> ('W', t)) waterTiles,

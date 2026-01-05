@@ -230,19 +230,36 @@ renderSvg rotationDeg useIcons tiles =
           "</svg>"
         ]
 
-renderEngraving :: Double -> [(Char, Tile)] -> String
-renderEngraving rotationDeg tiles =
+renderEngraving :: Double -> Bool -> [(Char, Tile)] -> String
+renderEngraving rotationDeg usePatterns tiles =
   let hexSize = 24 :: Double
+      shrinkFactor = 0.9 :: Double
+      shrinkPoints factor (cx, cy) =
+        map
+          ( \(px, py) ->
+              let dx = px - cx
+                  dy = py - cy
+               in (cx + factor * dx, cy + factor * dy)
+          )
       styleBlock =
         concat
           [ "<style>",
-            ".tile .hex{stroke:#000;stroke-width:1;fill:none;}",
-            ".tile .label{font-family:monospace;font-size:8px;fill:#000;text-anchor:middle;}",
+            ".tile .hex{stroke:#000;stroke-width:1;}",
             "</style>"
           ]
       defsBlock =
         concat
           [ "<defs>",
+            "<pattern id=\"patLeaf\" x=\"0\" y=\"0\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\">",
+            "<path d=\"M0 0 L6 6\" stroke=\"#555\" stroke-width=\"0.6\" />",
+            "<path d=\"M0 6 L6 0\" stroke=\"#777\" stroke-width=\"0.4\" />",
+            "</pattern>",
+            "<pattern id=\"patWave\" x=\"0\" y=\"0\" width=\"8\" height=\"4\" patternUnits=\"userSpaceOnUse\">",
+            "<path d=\"M0 2 Q2 0 4 2 T8 2\" stroke=\"#666\" stroke-width=\"0.6\" fill=\"none\" />",
+            "</pattern>",
+            "<pattern id=\"patCart\" x=\"0\" y=\"0\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\">",
+            "<rect x=\"0\" y=\"0\" width=\"2\" height=\"2\" fill=\"#888\" />",
+            "</pattern>",
             "<g id=\"engLeaf\">",
             "<path d=\"M8 20 C8 14 16 10 20 6 C22 12 24 18 18 22 C14 24 10 22 8 20 Z\" fill=\"none\" stroke=\"#000\" stroke-width=\"1.4\" />",
             "<path d=\"M12 18 L18 10\" stroke=\"#000\" stroke-width=\"1.1\" />",
@@ -272,7 +289,9 @@ renderEngraving rotationDeg tiles =
       pad = 24
       rotatedHexPoints =
         concat
-          [ map (rotateDeg rotationDeg) (polygonPoints hexSize center)
+          [ let rotatedCenter = rotateDeg rotationDeg center
+                rotatedPoly = map (rotateDeg rotationDeg) (polygonPoints hexSize center)
+             in shrinkPoints shrinkFactor rotatedCenter rotatedPoly
             | (_, _, center) <- positioned
           ]
       xs = [x | (x, _) <- rotatedHexPoints]
@@ -290,12 +309,18 @@ renderEngraving rotationDeg tiles =
       iconHref 'M' = Just "#engCart"
       iconHref 'C' = Nothing
       iconHref _ = Nothing
+      patternFill 'G' = if usePatterns then "url(#patLeaf)" else "none"
+      patternFill 'W' = if usePatterns then "url(#patWave)" else "none"
+      patternFill 'M' = if usePatterns then "url(#patCart)" else "none"
+      patternFill _ = "none"
       iconSize = 18 :: Double
       renderHex (coord, label, pos) =
         let (qVal, rVal) = coord
             rotatedCenter = rotateDeg rotationDeg pos
             (x, y) = rotatedCenter
-            ptsRaw = map (rotateDeg rotationDeg) (polygonPoints hexSize pos)
+            ptsRaw =
+              let rotatedPoly = map (rotateDeg rotationDeg) (polygonPoints hexSize pos)
+               in shrinkPoints shrinkFactor rotatedCenter rotatedPoly
             pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- ptsRaw]
          in concat
               [ "<g class=\"tile\" id=\"tile-",
@@ -309,7 +334,9 @@ renderEngraving rotationDeg tiles =
                 "\" data-type=\"",
                 [label],
                 "\">",
-                "<polygon class=\"hex\" points=\"",
+                "<polygon class=\"hex\" fill=\"",
+                patternFill label,
+                "\" points=\"",
                 pts,
                 "\" />",
                 maybe ""
@@ -329,15 +356,6 @@ renderEngraving rotationDeg tiles =
                         ]
                   )
                   (iconHref label),
-                "<text x=\"",
-                printf "%.2f" x,
-                "\" y=\"",
-                printf "%.2f" (y + 14),
-                "\" class=\"label\">",
-                show qVal,
-                ",",
-                show rVal,
-                "</text>",
                 "</g>"
               ]
       body = concatMap renderHex positioned
