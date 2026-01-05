@@ -7,6 +7,7 @@ import HexGrid
     tilesToJson,
     waterTile,
   )
+import HexGridSvg (renderSvg)
 
 main :: IO ()
 main = do
@@ -23,4 +24,12 @@ main = do
           ++ ",\"mine\":"
           ++ tilesToJson mineTiles
           ++ "}"
+      svgPayload =
+        renderSvg
+          (concat
+             [ map (\t -> ('G', t)) greenhouseTiles,
+               map (\t -> ('W', t)) waterTiles,
+               map (\t -> ('M', t)) mineTiles
+             ])
   writeFile "diagonals.json" jsonPayload
+  writeFile "diagonals.svg" svgPayload

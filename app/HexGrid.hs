@@ -1,6 +1,6 @@
 module HexGrid
   ( AxialCoord (..), -- exporte le type + constructeur
-    Tile,
+    Tile (..),
     Vector,
     neighbors, -- exporte la fonction
     diagonals,
