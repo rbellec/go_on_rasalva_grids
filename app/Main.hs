@@ -9,7 +9,7 @@ import HexGrid
     tilesToJson,
     waterTile,
   )
-import HexGridSvg (renderEngraving, renderSvg)
+import HexGridSvg (renderEmbroidery, renderEmboss, renderEngraving, renderSvg)
 import System.Directory (createDirectoryIfMissing)
 
 main :: IO ()
@@ -60,8 +60,26 @@ main = do
       svgFileName = "generated_grids/" ++ svgBaseName
       previewFileName = "preview.svg"
       engravingFile = "workGrid.svg"
+      embroideryFile = "embroidery.svg"
+      embossFile = "emboss.svg"
   createDirectoryIfMissing True "generated_grids"
   writeFile "diagonals.json" jsonPayload
   writeFile svgFileName svgPayload
   writeFile previewFileName svgPayload
   writeFile engravingFile engravingPayload
+  writeFile embroideryFile $
+    renderEmbroidery rotationDeg
+      (concat
+         [ map (\t -> ('G', t)) greenhouseTiles,
+           map (\t -> ('W', t)) waterTiles,
+           map (\t -> ('M', t)) mineTiles,
+           map (\t -> ('C', t)) cornerTiles
+         ])
+  writeFile embossFile $
+    renderEmboss rotationDeg
+      (concat
+         [ map (\t -> ('G', t)) greenhouseTiles,
+           map (\t -> ('W', t)) waterTiles,
+           map (\t -> ('M', t)) mineTiles,
+           map (\t -> ('C', t)) cornerTiles
+         ])
