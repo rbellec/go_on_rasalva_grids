@@ -9,7 +9,7 @@ import Text.Printf (printf)
 
 -- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
 gridRotationDeg :: Double
-gridRotationDeg = 30
+gridRotationDeg = 0
 
 type Coord = (Int, Int)
 
@@ -38,7 +38,7 @@ polygonPoints size (cx, cy) =
         let rad = (fromIntegral ang * 60 - 30) * pi / 180
             px = cx + size * cos rad
             py = cy + size * sin rad
-         in rotateDeg gridRotationDeg (px, py)
+         in (px, py)
    in map point angles
 
 renderSvg :: [(Char, Tile)] -> String
@@ -57,7 +57,7 @@ renderSvg tiles =
       -- Compute bounds from rotated polygon vertices to fit the viewBox
       rotatedHexPoints =
         concat
-          [ polygonPoints hexSize center
+          [ map (rotateDeg gridRotationDeg) (polygonPoints hexSize center)
             | (_, _, center) <- positioned
           ]
       xs = [x | (x, _) <- rotatedHexPoints]
@@ -68,12 +68,14 @@ renderSvg tiles =
       maxY = maximum ys
       width = (maxX - minX) + 2 * fromIntegral pad
       height = (maxY - minY) + 2 * fromIntegral pad
-      translate (x, y) = (x - minX + fromIntegral pad, y - minY + fromIntegral pad)
+      shiftX = fromIntegral pad - minX
+      shiftY = fromIntegral pad - minY
       renderHex (coord, label, pos) =
-        let rotatedCenter = rotateDeg gridRotationDeg pos
-            (x, y) = translate rotatedCenter
-            ptsRaw = polygonPoints hexSize pos
-            pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- map translate ptsRaw]
+        let (qVal, rVal) = coord
+            rotatedCenter = rotateDeg gridRotationDeg pos
+            (x, y) = rotatedCenter
+            ptsRaw = map (rotateDeg gridRotationDeg) (polygonPoints hexSize pos)
+            pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- ptsRaw]
             fill = case label of
               'G' -> "#6dbf5a"
               'W' -> "#5ab1d1"
@@ -81,7 +83,17 @@ renderSvg tiles =
               'C' -> "#a37adf"
               _ -> "#cccccc"
          in concat
-              [ "<g>",
+              [ "<g class=\"tile\" id=\"tile-",
+                show qVal,
+                "-",
+                show rVal,
+                "\" data-q=\"",
+                show qVal,
+                "\" data-r=\"",
+                show rVal,
+                "\" data-type=\"",
+                [label],
+                "\">",
                 "<polygon points=\"",
                 pts,
                 "\" fill=\"",
@@ -108,6 +120,12 @@ renderSvg tiles =
           printf "%.0f" height,
           "\">",
           "<rect width=\"100%\" height=\"100%\" fill=\"#f8f8f8\"/>",
+          "<g transform=\"translate(",
+          printf "%.2f" shiftX,
+          " ",
+          printf "%.2f" shiftY,
+          ")\">",
           body,
+          "</g>",
           "</svg>"
         ]
