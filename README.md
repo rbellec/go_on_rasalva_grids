@@ -1,4 +1,5 @@
 # Hex Grid Playground
+> Hex-grid exploration in Haskell with multi-target SVG outputs (print, engrave, embroider, emboss, CNC).
 
 This started as a Haskell playground to compute all tiles reachable “en diagonale” on a hex grid. Then I used Codex to explore exporting the grid in various formats (SVGs tuned for different physical outputs).
 
@@ -9,6 +10,7 @@ All outputs are produced by running `cabal run` and use parameters in `app/Main.
 - `rotationDeg` (Double): rotation applied to layouts.
 - `useIcons` (Bool): toggle icon-based rendering for the default grid.
 - `usePatterns` (Bool): toggle fill patterns in the engraving version.
+- `toolRadius` (Double): inset factor for the CNC draft.
 
 Generated files:
 - `preview.svg`: Default grid with icons, for quick inspection.
@@ -16,6 +18,7 @@ Generated files:
 - `workGrid.svg`: “Light engraving” version; thin strokes, optional patterns, slight inset to separate cells; no text.
 - `embroidery.svg`: Flat color fills per type, no borders, simple icons (for SVG-friendly embroidery machines).
 - `emboss.svg`: Embossing-friendly; thin contour-only icons, cells slightly inset to leave gaps.
+- `cnc.svg`: CNC draft; contour-only, icons in strokes, inset based on a tool radius.
 - `diagonals.json`: Raw coordinates for greenhouse, water, and mine tile sets.
 
 ## Initial problem: diagonal tiles

@@ -9,7 +9,7 @@ import HexGrid
     tilesToJson,
     waterTile,
   )
-import HexGridSvg (renderEmbroidery, renderEmboss, renderEngraving, renderSvg)
+import HexGridSvg (renderCnc, renderEmbroidery, renderEmboss, renderEngraving, renderSvg)
 import System.Directory (createDirectoryIfMissing)
 
 main :: IO ()
@@ -18,6 +18,7 @@ main = do
       rotationDeg = 0
       useIcons = True
       usePatterns = True
+      toolRadius = 1.0 -- mm equivalent for CNC offset
       greenhouseTiles = diagonalTilesFrom gridSize centerTile
       waterTiles = diagonalTilesFrom gridSize waterTile
       mineTiles = diagonalTilesFrom gridSize mineTile
@@ -62,6 +63,7 @@ main = do
       engravingFile = "workGrid.svg"
       embroideryFile = "embroidery.svg"
       embossFile = "emboss.svg"
+      cncFile = "cnc.svg"
   createDirectoryIfMissing True "generated_grids"
   writeFile "diagonals.json" jsonPayload
   writeFile svgFileName svgPayload
@@ -77,6 +79,14 @@ main = do
          ])
   writeFile embossFile $
     renderEmboss rotationDeg
+      (concat
+         [ map (\t -> ('G', t)) greenhouseTiles,
+           map (\t -> ('W', t)) waterTiles,
+           map (\t -> ('M', t)) mineTiles,
+           map (\t -> ('C', t)) cornerTiles
+         ])
+  writeFile cncFile $
+    renderCnc rotationDeg toolRadius
       (concat
          [ map (\t -> ('G', t)) greenhouseTiles,
            map (\t -> ('W', t)) waterTiles,

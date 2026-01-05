@@ -3,6 +3,7 @@ module HexGridSvg
     renderEngraving,
     renderEmbroidery,
     renderEmboss,
+    renderCnc,
   )
 where
 
@@ -585,6 +586,145 @@ renderEmboss rotationDeg tiles =
       iconHref 'G' = Just "#embossLeaf"
       iconHref 'W' = Just "#embossWave"
       iconHref 'M' = Just "#embossCart"
+      iconHref _ = Nothing
+      iconSize = 16 :: Double
+      renderHex (coord, label, pos) =
+        let (qVal, rVal) = coord
+            rotatedCenter = rotateDeg rotationDeg pos
+            (x, y) = rotatedCenter
+            ptsRaw =
+              let rotatedPoly = map (rotateDeg rotationDeg) (polygonPoints hexSize pos)
+               in shrinkPoints shrinkFactor rotatedCenter rotatedPoly
+            pts = unwords [printf "%.2f,%.2f" px py | (px, py) <- ptsRaw]
+         in concat
+              [ "<g class=\"tile\" id=\"tile-",
+                show qVal,
+                "-",
+                show rVal,
+                "\" data-q=\"",
+                show qVal,
+                "\" data-r=\"",
+                show rVal,
+                "\" data-type=\"",
+                [label],
+                "\">",
+                "<polygon class=\"hex\" points=\"",
+                pts,
+                "\" />",
+                maybe ""
+                  ( \href ->
+                      concat
+                        [ "<use class=\"icon\" href=\"",
+                          href,
+                          "\" xlink:href=\"",
+                          href,
+                          "\" transform=\"translate(",
+                          printf "%.2f" (x - iconSize / 2),
+                          " ",
+                          printf "%.2f" (y - iconSize / 2),
+                          ") scale(",
+                          printf "%.2f" (iconSize / 32),
+                          ")\" />"
+                        ]
+                  )
+                  (iconHref label),
+                "</g>"
+              ]
+      body = concatMap renderHex positioned
+   in concat
+        [ "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 ",
+          printf "%.2f" width,
+          " ",
+          printf "%.2f" height,
+          "\" width=\"",
+          printf "%.0f" width,
+          "\" height=\"",
+          printf "%.0f" height,
+          "\">",
+          styleBlock,
+          defsBlock,
+          "<rect width=\"100%\" height=\"100%\" fill=\"white\"/>",
+          "<g transform=\"translate(",
+          printf "%.2f" shiftX,
+          " ",
+          printf "%.2f" shiftY,
+          ")\">",
+          body,
+          "</g>",
+          "</svg>"
+        ]
+
+-- CNC-friendly version: contour-only, configurable inset based on tool radius
+renderCnc :: Double -> Double -> [(Char, Tile)] -> String
+renderCnc rotationDeg toolRadius tiles =
+  let hexSize = 24 :: Double
+      baseInsetFactor = 1 - (toolRadius / (hexSize * 0.8))
+      shrinkFactor = max 0.6 (min 0.98 baseInsetFactor)
+      shrinkPoints factor (cx, cy) pts =
+        map
+          ( \(px, py) ->
+              let dx = px - cx
+                  dy = py - cy
+               in (cx + factor * dx, cy + factor * dy)
+          )
+          pts
+      styleBlock =
+        concat
+          [ "<style>",
+            ".tile .hex{stroke:#000;stroke-width:0.4;fill:none;}",
+            ".tile .icon{stroke:#000;stroke-width:0.35;fill:none;}",
+            "</style>"
+          ]
+      defsBlock =
+        concat
+          [ "<defs>",
+            "<g id=\"cncLeaf\">",
+            "<path d=\"M8 20 C8 14 16 10 20 6 C22 12 24 18 18 22 C14 24 10 22 8 20 Z\" />",
+            "<path d=\"M12 18 L18 10\" />",
+            "</g>",
+            "<g id=\"cncWave\">",
+            "<path d=\"M6 18 C9 20 12 20 15 18 C18 16 21 16 24 18\" />",
+            "<path d=\"M8 22 C11 24 14 24 17 22 C20 20 23 20 26 22\" />",
+            "</g>",
+            "<g id=\"cncCart\">",
+            "<rect x=\"6\" y=\"18\" width=\"20\" height=\"8\" rx=\"2\" />",
+            "<circle cx=\"12\" cy=\"28\" r=\"2.5\" />",
+            "<circle cx=\"22\" cy=\"28\" r=\"2.5\" />",
+            "<polygon points=\"10,18 14,14 18,18 14,19.5\" />",
+            "<polygon points=\"16,18 20,13 24,18 20,19.5\" />",
+            "</g>",
+            "</defs>"
+          ]
+      insertTile acc (label, t) =
+        let key = coordOf t
+         in Map.insert key label acc
+      labelMap = foldl insertTile Map.empty tiles
+      positioned =
+        [ let center = axialToPixel hexSize coord
+           in (coord, label, center)
+          | (coord, label) <- Map.toList labelMap
+        ]
+      pad = 24
+      rotatedHexPoints =
+        concat
+          [ let rotatedCenter = rotateDeg rotationDeg center
+                rotatedPoly = map (rotateDeg rotationDeg) (polygonPoints hexSize center)
+             in shrinkPoints shrinkFactor rotatedCenter rotatedPoly
+            | (_, _, center) <- positioned
+          ]
+      xs = [x | (x, _) <- rotatedHexPoints]
+      ys = [y | (_, y) <- rotatedHexPoints]
+      minX = minimum xs
+      maxX = maximum xs
+      minY = minimum ys
+      maxY = maximum ys
+      width = (maxX - minX) + 2 * fromIntegral pad
+      height = (maxY - minY) + 2 * fromIntegral pad
+      shiftX = fromIntegral pad - minX
+      shiftY = fromIntegral pad - minY
+      iconHref 'G' = Just "#cncLeaf"
+      iconHref 'W' = Just "#cncWave"
+      iconHref 'M' = Just "#cncCart"
       iconHref _ = Nothing
       iconSize = 16 :: Double
       renderHex (coord, label, pos) =
