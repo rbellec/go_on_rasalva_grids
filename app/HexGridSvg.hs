@@ -9,7 +9,7 @@ import Text.Printf (printf)
 
 -- Adjust this to rotate the whole grid (degrees). Text and hexes rotate together.
 gridRotationDeg :: Double
-gridRotationDeg = 0
+gridRotationDeg = 30
 
 type Coord = (Int, Int)
 
@@ -44,6 +44,18 @@ polygonPoints size (cx, cy) =
 renderSvg :: [(Char, Tile)] -> String
 renderSvg tiles =
   let hexSize = 24 :: Double
+      styleBlock =
+        concat
+          [ "<style>",
+            ".tile .hex{stroke:#333;stroke-width:1;}",
+            ".tile[data-type=\"G\"] .hex{fill:var(--color-g,#6dbf5a);}",
+            ".tile[data-type=\"W\"] .hex{fill:var(--color-w,#5ab1d1);}",
+            ".tile[data-type=\"M\"] .hex{fill:var(--color-m,#b0b0b0);}",
+            ".tile[data-type=\"C\"] .hex{fill:var(--color-c,#a37adf);}",
+            ".tile .label{font-family:monospace;font-size:10px;fill:#111;text-anchor:middle;}",
+            ".tile .coords{font-family:monospace;font-size:8px;fill:#555;text-anchor:middle;}",
+            "</style>"
+          ]
       insertTile acc (label, t) =
         let key = coordOf t
          in Map.insert key label acc
@@ -94,17 +106,24 @@ renderSvg tiles =
                 "\" data-type=\"",
                 [label],
                 "\">",
-                "<polygon points=\"",
+                "<polygon class=\"hex\" points=\"",
                 pts,
-                "\" fill=\"",
-                fill,
-                "\" stroke=\"#333\" stroke-width=\"1\" />",
+                "\" />",
                 "<text x=\"",
                 printf "%.2f" x,
                 "\" y=\"",
                 printf "%.2f" (y + 4),
-                "\" text-anchor=\"middle\" font-family=\"monospace\" font-size=\"12\" fill=\"#111\">",
+                "\" class=\"label\">",
                 [label],
+                "</text>",
+                "<text x=\"",
+                printf "%.2f" x,
+                "\" y=\"",
+                printf "%.2f" (y + 16),
+                "\" class=\"coords\">",
+                show qVal,
+                ",",
+                show rVal,
                 "</text>",
                 "</g>"
               ]
@@ -119,6 +138,7 @@ renderSvg tiles =
           "\" height=\"",
           printf "%.0f" height,
           "\">",
+          styleBlock,
           "<rect width=\"100%\" height=\"100%\" fill=\"#f8f8f8\"/>",
           "<g transform=\"translate(",
           printf "%.2f" shiftX,
